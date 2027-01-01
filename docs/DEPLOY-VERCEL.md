@@ -26,3 +26,11 @@ Placeholder pattern: `https://omnica-invoicechase.vercel.app`
 - Static demo only: demo/sample data, simulated sending/payments where labeled. Do not enter real customer, patient, or payment data.
 - `.vercelignore` keeps tests/docs/tooling out of the deployment upload.
 - Contact: asearerdev@gmail.com
+
+## React app deployment (recommended)
+To deploy the React build instead of the static fallback, in the Vercel project:
+Root Directory: **`react`** · Framework Preset: **Vite** ·
+Build Command: `npm run build` · Output Directory: `dist`.
+No environment variables required for the demo (see `react/.env.example` for
+future production names). Keep the static root deployment as fallback until the
+React preview is visually verified, then flip the root directory.

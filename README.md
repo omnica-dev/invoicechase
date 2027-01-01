@@ -3,15 +3,17 @@
 ![Preview](docs/preview.svg)
 
 > Part of **Omnica** by Alonza Searer — *omni: we can build anything.*
-> Department: **OmniFlow** · Status: **Prototype** · Visibility: **public**
+> Department: **OmniFlow** · Status: **Prototype — pilot-ready demo** · Visibility: **public**
 
 Invoice follow-up prototype: polite, persistent chasing so invoices stop going stale.
 
 ## Features
 
-- Invoice aging view
-- Follow-up sequence workflow (sending simulated)
-- Offline single-file MVP
+- Invoice CRUD, clients, due dates, aging buckets (current / 1–30 / 31–60 / 60+)
+- Reminder schedule + editable templates, chase queue, promise-to-pay holds
+- Payment recording/status, dashboard metrics, search/filter/sort, CSV import/export
+- React + Vite app in `react/` (auth-ready structure, localStorage demo persistence)
+- Static single-file fallback in repo root; sending/payments simulated and labeled
 
 ## Status & honest labels
 
@@ -26,11 +28,18 @@ Code was copied from existing Omnica packages for this GitHub repackage.
 
 ## Tech stack
 
-HTML/CSS/JavaScript (offline MVP)
+React + Vite (`react/`, unit-tested core logic) with a static HTML/CSS/JS fallback.
 
 ## Quick start
 
-Open `index.html` in a browser.
+Static fallback: open `index.html` in a browser.
+React app: `cd react && npm install && npm run dev` · tests: `npm test` · build: `npm run build`.
+
+## Pricing
+
+14-day pilot, then **$49/mo per location**. Start a pilot: asearerdev@gmail.com.
+Production gates (backend/auth/DB, email provider, Stripe, counsel):
+`docs/PRODUCTION-CHECKLIST.md`.
 
 ## Usage
 
