@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>InvoiceChase — OmniFlow | AR Follow-Up Automation</title>
+<meta name="description" content="InvoiceChase helps small businesses track invoices, aging, follow-ups, payments, and promises to pay. Demo build: sending is simulated, no payments are processed.">
+<style>
+:root{--bg:#f4f6f8;--surface:#fff;--ink:#17202a;--muted:#5b6b7a;--line:#d9e1e8;--brand:#0f5e68;--brand2:#0a454d;--accent:#e8a33d;--good:#177245;--warn:#9a6700;--bad:#b42318;--soft:#eaf2f3;--radius:14px}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.45}
+a{color:var(--brand)}button,input,select,textarea{font:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+header{background:linear-gradient(135deg,var(--brand2),var(--brand));color:#fff;padding:1.4rem 1rem 1.1rem}
+.wrap{max-width:1180px;margin:0 auto;padding:0 1rem}
+header .wrap{padding:0}
+.eyebrow{letter-spacing:.12em;text-transform:uppercase;font-size:.72rem;font-weight:700;opacity:.85}
+h1{margin:.15rem 0 .3rem;font-size:clamp(1.7rem,4vw,2.4rem)}header p{margin:0;max-width:46rem;opacity:.94}
+.banner{background:#fff4d6;border-bottom:1px solid #ecd28a;color:#5c4300;padding:.65rem 1rem;font-size:.92rem}
+.banner .wrap{padding:0}
+main{padding:1.1rem 0 3rem}
+.grid{display:grid;gap:1rem}.cards{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:1rem;box-shadow:0 1px 3px rgba(20,40,60,.06)}
+.card h2,.card h3{margin-top:0}.metric{font-size:1.75rem;font-weight:800;margin:.2rem 0}.sub{color:var(--muted);font-size:.9rem}
+section{margin-top:1.4rem}h2{font-size:1.3rem;margin:0 0 .6rem}h3{font-size:1.05rem}
+.toolbar{display:flex;flex-wrap:wrap;gap:.6rem;align-items:end;margin-bottom:.8rem}
+.field{display:flex;flex-direction:column;gap:.25rem;flex:1 1 160px}.field label{font-weight:600;font-size:.88rem}
+input,select,textarea{border:1px solid #b9c6d0;border-radius:9px;padding:.55rem .65rem;background:#fff;color:var(--ink);width:100%}
+textarea{min-height:5.5rem;resize:vertical}
+.btn{border:1px solid var(--brand);background:var(--brand);color:#fff;border-radius:9px;padding:.55rem .9rem;cursor:pointer;font-weight:650}
+.btn:hover{background:var(--brand2)}.btn.secondary{background:#fff;color:var(--brand)}.btn.ghost{background:transparent;color:var(--brand);border-color:transparent}
+.btn.danger{background:#fff;color:var(--bad);border-color:var(--bad)}.btn.small{padding:.35rem .6rem;font-size:.88rem}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.tablewrap{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:var(--radius)}
+table{border-collapse:collapse;width:100%;min-width:760px}th,td{text-align:left;padding:.65rem .75rem;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:var(--soft);font-size:.82rem;text-transform:uppercase;letter-spacing:.04em}tr:last-child td{border-bottom:0}
+tr.selected{background:#fff8e8}.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pill{display:inline-block;border-radius:999px;padding:.12rem .55rem;font-size:.78rem;font-weight:700;border:1px solid}
+.pill.current{color:var(--brand);background:var(--soft)}.pill.overdue{color:var(--bad);background:#fdecea}
+.pill.partial{color:var(--warn);background:#fff4d6}.pill.paid{color:var(--good);background:#e6f4ec}.pill.void{color:var(--muted);background:#eef1f4}
+.pill.sim{color:#5c4300;background:#fff4d6}
+.aging{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.7rem}
+.bucket{background:#fff;border:1px solid var(--line);border-left:6px solid var(--brand);border-radius:10px;padding:.8rem}
+.bucket.b1{border-left-color:var(--accent)}.bucket.b2{border-left-color:#d96c27}.bucket.b3{border-left-color:var(--bad)}
+.bucket .amt{font-size:1.25rem;font-weight:800}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:1rem}@media(max-width:820px){.cols{grid-template-columns:1fr}}
+.formgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:.7rem}
+.error{background:#fdecea;border:1px solid #f3b8b2;color:#7a1d15;border-radius:10px;padding:.7rem .9rem;margin:.6rem 0}
+.empty{color:var(--muted);padding:1.2rem;text-align:center}
+.queue-item,.log-item,.step{border:1px solid var(--line);border-radius:10px;padding:.85rem;margin-bottom:.7rem;background:#fff}
+.queue-item pre,.preview{white-space:pre-wrap;background:#f7f9fa;border:1px solid var(--line);border-radius:8px;padding:.7rem;font-family:inherit;margin:.5rem 0}
+.row{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}.spacer{flex:1}
+details{margin-top:.5rem}summary{cursor:pointer;font-weight:650;color:var(--brand)}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:1rem;background:#17202a;color:#fff;padding:.7rem 1rem;border-radius:10px;max-width:min(92vw,560px);display:none;z-index:20;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+footer{color:var(--muted);font-size:.9rem;padding:1.5rem 0 2.5rem}
+.skip{position:absolute;left:-9999px}.fileinput{position:absolute;width:1px;height:1px;opacity:0}label.btn:focus-within{outline:3px solid var(--accent);outline-offset:2px}.skip:focus{left:1rem;top:1rem;background:#fff;padding:.5rem;z-index:30}
+@media(max-width:560px){.btn{width:auto}.toolbar .btn{flex:1 1 auto}th,td{padding:.55rem}}
+</style>
+</head>
+<body>
+<a class="skip" href="#invoices-heading">Skip to invoices</a>
+<header><div class="wrap">
+<div class="eyebrow">Omnica · OmniFlow</div>
+<h1>InvoiceChase</h1>
+<p>Accounts-receivable follow-up for small businesses: see what&rsquo;s owed, who&rsquo;s late, what to send next, and what was promised — without chasing spreadsheets.</p>
+</div></header>
+<div class="banner" role="note"><div class="wrap"><strong>Demo build — honest labels:</strong> sending is <strong>SIMULATED</strong> (nothing is emailed or texted), no payments are processed, and seeded clients/invoices are fictional demo data. Use copy-to-clipboard or the .eml draft export to send from your own mailbox.</div></div>
+
+<main class="wrap">
+<section aria-labelledby="dash-heading"><h2 id="dash-heading">Dashboard</h2>
+<div class="grid cards" id="dashboard"></div>
+<h3 style="margin-top:1.1rem">Aging (open balances by days past due)</h3>
+<div class="aging" id="aging"></div>
+</section>
+
+<section aria-labelledby="invoices-heading"><h2 id="invoices-heading">Invoices</h2>
+<div class="toolbar" role="search">
+<div class="field"><label for="search">Search client, invoice #, email, notes</label><input id="search" type="search" placeholder="e.g. Maple or INV-1003"></div>
+<div class="field"><label for="filter-status">Status</label><select id="filter-status"><option value="">All statuses</option><option value="open">Open (not yet due)</option><option value="overdue">Overdue</option><option value="partial">Partially paid</option><option value="paid">Paid</option><option value="void">Void</option></select></div>
+<div class="field"><label for="filter-bucket">Aging bucket</label><select id="filter-bucket"><option value="">All buckets</option><option value="current">Current</option><option value="1-30">1–30 days</option><option value="31-60">31–60 days</option><option value="60+">60+ days</option></select></div>
+<button class="btn" id="btn-new" type="button">+ New invoice</button>
+</div>
+<div id="invoice-error" class="error" hidden></div>
+<div class="tablewrap"><table aria-describedby="invoice-count">
+<thead><tr><th>Invoice</th><th>Client</th><th>Issued</th><th>Due</th><th>Status</th><th class="num">Amount</th><th class="num">Balance due</th><th>Promise</th><th>Actions</th></tr></thead>
+<tbody id="invoice-rows"></tbody></table></div>
+<p class="sub" id="invoice-count" aria-live="polite"></p>
+</section>
+
+<section class="cols">
+<div class="card" aria-labelledby="form-heading">
+<h2 id="form-heading">Add invoice</h2>
+<form id="invoice-form" novalidate>
+<input type="hidden" id="f-id">
+<div class="formgrid">
+<div class="field"><label for="f-number">Invoice # *</label><input id="f-number" required></div>
+<div class="field"><label for="f-client">Client name *</label><input id="f-client" required></div>
+<div class="field"><label for="f-email">Client email</label><input id="f-email" type="email" placeholder="name@example.com"></div>
+<div class="field"><label for="f-amount">Amount (USD) *</label><input id="f-amount" inputmode="decimal" placeholder="1250.00" required></div>
+<div class="field"><label for="f-issued">Issued date *</label><input id="f-issued" type="date" required></div>
+<div class="field"><label for="f-due">Due date *</label><input id="f-due" type="date" required></div>
+<div class="field"><label for="f-status">Record status</label><select id="f-status"><option value="open">Open</option><option value="void">Void</option></select></div>
+<div class="field"><label for="f-notes">Notes</label><input id="f-notes"></div>
+</div>
+<div id="form-error" class="error" hidden></div>
+<div class="row" style="margin-top:.7rem"><button class="btn" type="submit" id="btn-save">Save invoice</button>
+<button class="btn secondary" type="button" id="btn-cancel-edit" hidden>Cancel edit</button></div>
+<p class="sub">Paid / partially-paid / overdue are derived automatically from payments and the due date — you don&rsquo;t set them by hand.</p>
+</form>
+</div>
+
+<div class="card" aria-labelledby="detail-heading">
+<h2 id="detail-heading">Invoice detail</h2>
+<div id="detail"><p class="empty">Select “View” on an invoice to record payments and promises to pay.</p></div>
+</div>
+</section>
+
+<section aria-labelledby="queue-heading"><h2 id="queue-heading">Follow-up send queue</h2>
+<p class="sub">Generated from your sequence rules below for open balances whose trigger date has arrived and that haven&rsquo;t already been sent that step. Invoices with a future promise-to-pay date are held. <strong>“Simulate send” only writes a local log entry — no email or SMS leaves this page.</strong></p>
+<div id="queue"></div>
+<h3>Sent log (simulated)</h3>
+<div id="sent-log"></div>
+</section>
+
+<section aria-labelledby="seq-heading"><h2 id="seq-heading">Follow-up sequence</h2>
+<p class="sub">Friendly → firm → final. Offset is days relative to the due date (negative = before due). Placeholders: <code>{{client}}</code> <code>{{invoice_number}}</code> <code>{{amount_due}}</code> <code>{{amount}}</code> <code>{{due_date}}</code> <code>{{days_overdue}}</code></p>
+<div id="steps"></div>
+<div class="row"><button class="btn secondary" id="btn-add-step" type="button">+ Add step</button>
+<button class="btn" id="btn-save-steps" type="button">Save sequence</button>
+<button class="btn ghost" id="btn-reset-steps" type="button">Restore default sequence</button></div>
+<div id="steps-msg" aria-live="polite"></div>
+</section>
+
+<section class="card" aria-labelledby="data-heading"><h2 id="data-heading">Import / export &amp; data</h2>
+<div class="row">
+<button class="btn secondary" id="btn-export-csv" type="button">Export invoices CSV</button>
+<label class="btn secondary" for="import-csv" style="cursor:pointer">Import invoices CSV<input id="import-csv" type="file" accept=".csv,text/csv" class="fileinput"></label>
+<button class="btn secondary" id="btn-export-json" type="button">Export full backup (JSON)</button>
+<label class="btn secondary" for="import-json" style="cursor:pointer">Import backup (JSON)<input id="import-json" type="file" accept=".json,application/json" class="fileinput"></label>
+<button class="btn ghost" id="btn-reseed" type="button">Reset to demo data</button>
+<button class="btn danger" id="btn-clear" type="button">Clear all data</button>
+</div>
+<p class="sub">CSV columns: <code>number,client,email,amount,issued,due,status,notes</code> (amount in dollars, dates YYYY-MM-DD). Import adds rows and reports any it skipped. Data persists in this browser via localStorage; export a backup to move it.</p>
+<div id="data-msg" aria-live="polite"></div>
+</section>
+</main>
+<footer><div class="wrap">InvoiceChase is an Omnica / OmniFlow MVP. Demo build: simulated sending, no payment processing, fictional seed data. Pricing shown in the pitch doc is a hypothesis, not a live offer.</div></footer>
+<div id="toast" role="status" aria-live="polite"></div>
+<script id="core-logic">
+/* InvoiceChase core logic — pure functions, no DOM. Extracted and unit-tested by tests/smoke.test.js */
+(function (global) {
+  'use strict';
+  var DAY = 86400000;
+
+  function parseMoneyToCents(value) {
+    if (value === null || value === undefined) return null;
+    var s = String(value).trim().replace(/[$,]/g, '');
+    if (!/^-?\d+(\.\d{1,2})?$/.test(s)) return null;
+    var neg = s.charAt(0) === '-';
+    if (neg) s = s.slice(1);
+    var parts = s.split('.');
+    var cents = parseInt(parts[0], 10) * 100 + parseInt(((parts[1] || '') + '00').slice(0, 2), 10);
+    return neg ? -cents : cents;
+  }
+  function formatMoney(cents) {
+    var neg = cents < 0; var abs = Math.abs(Math.round(cents));
+    var dollars = Math.floor(abs / 100); var c = abs % 100;
+    var grouped = String(dollars).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    return (neg ? '-$' : '$') + grouped + '.' + (c < 10 ? '0' : '') + c;
+  }
+  function parseDate(s) { // YYYY-MM-DD -> UTC ms, or null
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(s || ''))) return null;
+    var p = String(s).split('-').map(Number);
+    var ms = Date.UTC(p[0], p[1] - 1, p[2]);
+    var d = new Date(ms);
+    if (d.getUTCFullYear() !== p[0] || d.getUTCMonth() !== p[1] - 1 || d.getUTCDate() !== p[2]) return null;
+    return ms;
+  }
+  function toISODate(ms) { return new Date(ms).toISOString().slice(0, 10); }
+  function addDays(iso, days) { var ms = parseDate(iso); return ms === null ? null : toISODate(ms + days * DAY); }
+  function daysBetween(fromISO, toISO) {
+    var a = parseDate(fromISO), b = parseDate(toISO);
+    return (a === null || b === null) ? null : Math.round((b - a) / DAY);
+  }
+  function paymentsTotalCents(inv) {
+    return (inv.payments || []).reduce(function (sum, p) { return sum + (p.amountCents || 0); }, 0);
+  }
+  function balanceCents(inv) { return (inv.amountCents || 0) - paymentsTotalCents(inv); }
+  function isVoid(inv) { return inv.status === 'void'; }
+  function derivedStatus(inv, todayISO) {
+    if (isVoid(inv)) return 'void';
+    if (balanceCents(inv) <= 0) return 'paid';
+    if (paymentsTotalCents(inv) > 0) return 'partial';
+    return daysBetween(inv.due, todayISO) > 0 ? 'overdue' : 'open';
+  }
+  function agingBucket(inv, todayISO) {
+    if (isVoid(inv) || balanceCents(inv) <= 0) return null;
+    var overdue = daysBetween(inv.due, todayISO);
+    if (overdue === null) return null;
+    if (overdue <= 0) return 'current';
+    if (overdue <= 30) return '1-30';
+    if (overdue <= 60) return '31-60';
+    return '60+';
+  }
+  function dashboard(invoices, todayISO) {
+    var d = { outstandingCents: 0, overdueCents: 0, overdueCount: 0, collectedCents: 0,
+      openCount: 0, aging: { 'current': 0, '1-30': 0, '31-60': 0, '60+': 0 },
+      agingCounts: { 'current': 0, '1-30': 0, '31-60': 0, '60+': 0 } };
+    invoices.forEach(function (inv) {
+      if (isVoid(inv)) return;
+      d.collectedCents += paymentsTotalCents(inv);
+      var bal = balanceCents(inv);
+      if (bal <= 0) return;
+      d.outstandingCents += bal; d.openCount += 1;
+      var bucket = agingBucket(inv, todayISO);
+      if (bucket) { d.aging[bucket] += bal; d.agingCounts[bucket] += 1; }
+      if (daysBetween(inv.due, todayISO) > 0) { d.overdueCents += bal; d.overdueCount += 1; }
+    });
+    return d;
+  }
+  function renderTemplate(text, inv, todayISO) {
+    var overdue = Math.max(0, daysBetween(inv.due, todayISO) || 0);
+    var map = { client: inv.client || '', invoice_number: inv.number || '',
+      amount_due: formatMoney(balanceCents(inv)), amount: formatMoney(inv.amountCents || 0),
+      due_date: inv.due || '', days_overdue: String(overdue) };
+    return String(text || '').replace(/\{\{(\w+)\}\}/g, function (m, k) {
+      return Object.prototype.hasOwnProperty.call(map, k) ? map[k] : m;
+    });
+  }
+  /* Queue: steps whose trigger date (due + offsetDays) <= today, not already in sentLog
+     for that invoice+step, open balance, not void, and not held by a future promise. */
+  function dueFollowUps(invoices, steps, sentLog, todayISO) {
+    var sent = {};
+    (sentLog || []).forEach(function (e) { sent[e.invoiceId + '|' + e.stepId] = true; });
+    var queue = [], held = [];
+    invoices.forEach(function (inv) {
+      if (isVoid(inv) || balanceCents(inv) <= 0) return;
+      steps.slice().sort(function (a, b) { return a.offsetDays - b.offsetDays; }).forEach(function (step) {
+        var trigger = addDays(inv.due, step.offsetDays);
+        if (!trigger || daysBetween(trigger, todayISO) < 0) return;
+        if (sent[inv.id + '|' + step.id]) return;
+        var item = { invoiceId: inv.id, stepId: step.id, stepName: step.name, tone: step.tone,
+          triggerDate: trigger, offsetDays: step.offsetDays,
+          subject: renderTemplate(step.subject, inv, todayISO),
+          body: renderTemplate(step.body, inv, todayISO) };
+        if (inv.promise && inv.promise.date && daysBetween(todayISO, inv.promise.date) > 0) {
+          item.heldUntil = inv.promise.date; held.push(item);
+        } else queue.push(item);
+      });
+    });
+    var byTrigger = function (a, b) { return a.triggerDate < b.triggerDate ? -1 : a.triggerDate > b.triggerDate ? 1 : a.offsetDays - b.offsetDays; };
+    return { queue: queue.sort(byTrigger), held: held.sort(byTrigger) };
+  }
+  function validateInvoiceInput(input, existing, editingId) {
+    var errors = [];
+    if (!String(input.number || '').trim()) errors.push('Invoice # is required.');
+    if (!String(input.client || '').trim()) errors.push('Client name is required.');
+    if (input.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(input.email).trim())) errors.push('Client email looks invalid.');
+    var cents = parseMoneyToCents(input.amount);
+    if (cents === null) errors.push('Amount must be a number with at most 2 decimals.');
+    else if (cents <= 0) errors.push('Amount must be greater than $0.00.');
+    if (parseDate(input.issued) === null) errors.push('Issued date must be a valid date.');
+    if (parseDate(input.due) === null) errors.push('Due date must be a valid date.');
+    if (parseDate(input.issued) !== null && parseDate(input.due) !== null && daysBetween(input.issued, input.due) < 0)
+      errors.push('Due date cannot be before the issued date.');
+    var dup = (existing || []).some(function (inv) {
+      return inv.id !== editingId && String(inv.number).trim().toLowerCase() === String(input.number || '').trim().toLowerCase();
+    });
+    if (dup) errors.push('An invoice with that number already exists.');
+    return { errors: errors, amountCents: cents };
+  }
+  function validatePayment(inv, amountStr, dateISO) {
+    var cents = parseMoneyToCents(amountStr);
+    if (cents === null) return { error: 'Payment amount must be a number with at most 2 decimals.' };
+    if (cents <= 0) return { error: 'Payment amount must be greater than $0.00.' };
+    if (parseDate(dateISO) === null) return { error: 'Payment date must be a valid date.' };
+    if (cents > balanceCents(inv)) return { error: 'Payment exceeds the balance due (' + formatMoney(balanceCents(inv)) + ').' };
+    return { amountCents: cents };
+  }
+  /* CSV */
+  function csvEscape(v) {
+    var s = String(v === null || v === undefined ? '' : v);
+    return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }
+  function invoicesToCSV(invoices) {
+    var lines = ['number,client,email,amount,issued,due,status,notes'];
+    invoices.forEach(function (inv) {
+      lines.push([inv.number, inv.client, inv.email || '', (inv.amountCents / 100).toFixed(2),
+        inv.issued, inv.due, inv.status || 'open', inv.notes || ''].map(csvEscape).join(','));
+    });
+    return lines.join('\n') + '\n';
+  }
+  function parseCSV(text) {
+    var rows = [], row = [], field = '', inQuotes = false, i, ch;
+    var s = String(text || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+    for (i = 0; i < s.length; i++) {
+      ch = s[i];
+      if (inQuotes) {
+        if (ch === '"') { if (s[i + 1] === '"') { field += '"'; i++; } else inQuotes = false; }
+        else field += ch;
+      } else if (ch === '"') inQuotes = true;
+      else if (ch === ',') { row.push(field); field = ''; }
+      else if (ch === '\n') { row.push(field); field = ''; rows.push(row); row = []; }
+      else field += ch;
+    }
+    if (field !== '' || row.length) { row.push(field); rows.push(row); }
+    return rows.filter(function (r) { return r.some(function (c) { return String(c).trim() !== ''; }); });
+  }
+  function csvToInvoices(text, existing) {
+    var rows = parseCSV(text);
+    if (!rows.length) return { invoices: [], errors: ['CSV file is empty.'] };
+    var header = rows[0].map(function (h) { return String(h).trim().toLowerCase(); });
+    var idx = {}; ['number','client','email','amount','issued','due','status','notes'].forEach(function (k) { idx[k] = header.indexOf(k); });
+    if (idx.number < 0 || idx.client < 0 || idx.amount < 0 || idx.due < 0)
+      return { invoices: [], errors: ['CSV header must include at least: number,client,amount,due'] };
+    var invoices = [], errors = [], pool = (existing || []).slice();
+    rows.slice(1).forEach(function (r, n) {
+      var get = function (k) { return idx[k] >= 0 ? String(r[idx[k]] || '').trim() : ''; };
+      var input = { number: get('number'), client: get('client'), email: get('email'),
+        amount: get('amount'), issued: get('issued') || get('due'), due: get('due'), notes: get('notes') };
+      var v = validateInvoiceInput(input, pool, null);
+      if (v.errors.length) { errors.push('Row ' + (n + 2) + ': ' + v.errors.join(' ')); return; }
+      var inv = { number: input.number, client: input.client, email: input.email,
+        amountCents: v.amountCents, issued: input.issued, due: input.due,
+        status: get('status') === 'void' ? 'void' : 'open', notes: input.notes, payments: [], promise: null };
+      invoices.push(inv); pool.push(inv);
+    });
+    return { invoices: invoices, errors: errors };
+  }
+  function emlDraft(to, subject, body) {
+    return 'To: ' + (to || '') + '\r\nSubject: ' + String(subject || '').replace(/[\r\n]+/g, ' ') +
+      '\r\nContent-Type: text/plain; charset="utf-8"\r\nX-InvoiceChase: draft export - not sent by InvoiceChase\r\n\r\n' +
+      String(body || '').replace(/\n/g, '\r\n') + '\r\n';
+  }
+  var DEFAULT_STEPS = [
+    { id: 'step-friendly-before', name: 'Friendly heads-up', tone: 'friendly', offsetDays: -3,
+      subject: 'Friendly reminder: invoice {{invoice_number}} due {{due_date}}',
+      body: 'Hi {{client}},\n\nJust a friendly heads-up that invoice {{invoice_number}} for {{amount_due}} is due on {{due_date}}.\n\nThanks so much,\n[Your business]' },
+    { id: 'step-due-today', name: 'Due today', tone: 'friendly', offsetDays: 0,
+      subject: 'Invoice {{invoice_number}} is due today ({{amount_due}})',
+      body: 'Hi {{client}},\n\nInvoice {{invoice_number}} for {{amount_due}} is due today, {{due_date}}. If you have already paid, please disregard this note.\n\nThank you,\n[Your business]' },
+    { id: 'step-firm-7', name: 'Firm follow-up', tone: 'firm', offsetDays: 7,
+      subject: 'Past due: invoice {{invoice_number}} ({{amount_due}}, {{days_overdue}} days overdue)',
+      body: 'Hi {{client}},\n\nInvoice {{invoice_number}} for {{amount_due}} was due {{due_date}} and is now {{days_overdue}} days overdue. Please arrange payment this week, or reply and tell us when to expect it.\n\nThank you,\n[Your business]' },
+    { id: 'step-firm-21', name: 'Second firm notice', tone: 'firm', offsetDays: 21,
+      subject: 'Second notice: invoice {{invoice_number}} still outstanding ({{amount_due}})',
+      body: 'Hi {{client}},\n\nWe still have not received payment for invoice {{invoice_number}} ({{amount_due}}, due {{due_date}}). Please pay or contact us to agree a payment date so we can keep your account in good standing.\n\n[Your business]' },
+    { id: 'step-final-45', name: 'Final notice', tone: 'final', offsetDays: 45,
+      subject: 'Final notice: invoice {{invoice_number}} ({{amount_due}})',
+      body: 'Hi {{client}},\n\nThis is our final reminder for invoice {{invoice_number}}: {{amount_due}}, due {{due_date}} ({{days_overdue}} days overdue). Please contact us immediately to resolve this balance.\n\n[Your business]' }
+  ];
+  global.InvoiceChaseCore = { parseMoneyToCents: parseMoneyToCents, formatMoney: formatMoney,
+    parseDate: parseDate, addDays: addDays, daysBetween: daysBetween, paymentsTotalCents: paymentsTotalCents,
+    balanceCents: balanceCents, derivedStatus: derivedStatus, agingBucket: agingBucket, dashboard: dashboard,
+    renderTemplate: renderTemplate, dueFollowUps: dueFollowUps, validateInvoiceInput: validateInvoiceInput,
+    validatePayment: validatePayment, invoicesToCSV: invoicesToCSV, parseCSV: parseCSV,
+    csvToInvoices: csvToInvoices, emlDraft: emlDraft, DEFAULT_STEPS: DEFAULT_STEPS };
+  if (typeof module !== 'undefined' && module.exports) module.exports = global.InvoiceChaseCore;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>
+(function () {
+  'use strict';
+  var C = window.InvoiceChaseCore;
+  var KEY = 'invoicechase-v1';
+  var today = new Date(); today.setHours(0,0,0,0);
+  var TODAY = today.getFullYear() + '-' + String(today.getMonth()+1).padStart(2,'0') + '-' + String(today.getDate()).padStart(2,'0');
+  var uid = function () { return 'id-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2,8); };
+  var esc = function (s) { return String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, function (ch) {
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]; }); };
+  var $ = function (id) { return document.getElementById(id); };
+
+  function seed() {
+    function inv(number, client, email, dollars, issuedOff, dueOff, payments, promise, notes) {
+      return { id: uid() + number, number: number, client: client, email: email,
+        amountCents: Math.round(dollars * 100), issued: C.addDays(TODAY, issuedOff), due: C.addDays(TODAY, dueOff),
+        status: 'open', notes: notes || 'Demo data (fictional).',
+        payments: (payments || []).map(function (p) { return { id: uid(), amountCents: Math.round(p[0]*100), date: C.addDays(TODAY, p[1]), method: p[2] || 'Check', note: '' }; }),
+        promise: promise ? { date: C.addDays(TODAY, promise[0]), note: promise[1] || '' } : null };
+    }
+    return { version: 1, demo: true,
+      invoices: [
+        inv('INV-1001','Maple Street Bakery (demo)','ap@maple-street-bakery.example', 850, -20, 10, [], null),
+        inv('INV-1002','Rivera Landscaping (demo)','office@rivera-landscaping.example', 1240, -32, -2, [], null),
+        inv('INV-1003','Bright Path Tutoring (demo)','billing@bright-path.example', 600, -50, -20, [[250,-10,'Card (recorded manually)']], [5,'Owner said Friday payroll clears it.']),
+        inv('INV-1004','Harbor Auto Repair (demo)','accounts@harbor-auto.example', 2315.75, -75, -45, [], null),
+        inv('INV-1005','Juniper Yoga Studio (demo)','hello@juniper-yoga.example', 420, -110, -80, [], null),
+        inv('INV-1006','Cedar & Co. Interiors (demo)','pay@cedar-co.example', 1975, -40, -10, [[1975,-8,'ACH (recorded manually)']], null),
+        inv('INV-1007','Northside Dental (demo)','frontdesk@northside-dental.example', 3100, -12, 18, [], null)
+      ],
+      steps: JSON.parse(JSON.stringify(C.DEFAULT_STEPS)), sentLog: [] };
+  }
+  var state;
+  try { state = JSON.parse(localStorage.getItem(KEY)) || null; } catch (e) { state = null; }
+  if (!state || !Array.isArray(state.invoices) || !Array.isArray(state.steps)) state = seed();
+  if (!Array.isArray(state.sentLog)) state.sentLog = [];
+  var selectedId = null;
+
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { toast('Could not save to localStorage: ' + e.message); } }
+  var toastTimer;
+  function toast(msg) { var t = $('toast'); t.textContent = msg; t.style.display = 'block';
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.style.display = 'none'; }, 4200); }
+  function download(name, text, type) {
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type: type || 'text/plain;charset=utf-8' }));
+    a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  }
+  function copyText(text, label) {
+    function done() { toast(label + ' copied to clipboard.'); }
+    function fallback() {
+      var ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta);
+      ta.select(); try { document.execCommand('copy'); done(); } catch (e) { toast('Copy failed — select the text manually.'); }
+      ta.remove();
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback);
+    else fallback();
+  }
+  function byId(id) { return state.invoices.find(function (i) { return i.id === id; }); }
+  var STATUS_LABEL = { open:'Open', overdue:'Overdue', partial:'Partially paid', paid:'Paid', void:'Void' };
+
+  function renderDashboard() {
+    var d = C.dashboard(state.invoices, TODAY);
+    var cards = [
+      ['Outstanding', C.formatMoney(d.outstandingCents), d.openCount + ' open invoice(s)'],
+      ['Overdue', C.formatMoney(d.overdueCents), d.overdueCount + ' invoice(s) past due'],
+      ['Collected (recorded)', C.formatMoney(d.collectedCents), 'Payments you recorded here — not processed by InvoiceChase'],
+      ['Due in queue now', String(C.dueFollowUps(state.invoices, state.steps, state.sentLog, TODAY).queue.length), 'Follow-ups ready to review below']
+    ];
+    $('dashboard').innerHTML = cards.map(function (c) {
+      return '<div class="card"><div class="sub">' + esc(c[0]) + '</div><div class="metric">' + esc(c[1]) + '</div><div class="sub">' + esc(c[2]) + '</div></div>';
+    }).join('');
+    var labels = { 'current':'Current (not yet due)', '1-30':'1–30 days overdue', '31-60':'31–60 days overdue', '60+':'60+ days overdue' };
+    var cls = { 'current':'', '1-30':'b1', '31-60':'b2', '60+':'b3' };
+    $('aging').innerHTML = Object.keys(labels).map(function (k) {
+      return '<div class="bucket ' + cls[k] + '"><div class="sub">' + labels[k] + '</div><div class="amt">' +
+        C.formatMoney(d.aging[k]) + '</div><div class="sub">' + d.agingCounts[k] + ' invoice(s)</div></div>';
+    }).join('');
+  }
+
+  function filtered() {
+    var q = $('search').value.trim().toLowerCase(), st = $('filter-status').value, bk = $('filter-bucket').value;
+    return state.invoices.filter(function (inv) {
+      if (st && C.derivedStatus(inv, TODAY) !== st) return false;
+      if (bk && C.agingBucket(inv, TODAY) !== bk) return false;
+      if (q) {
+        var hay = [inv.number, inv.client, inv.email, inv.notes].join(' ').toLowerCase();
+        if (hay.indexOf(q) < 0) return false;
+      }
+      return true;
+    }).sort(function (a, b) { return a.due < b.due ? -1 : a.due > b.due ? 1 : 0; });
+  }
+
+  function renderInvoices() {
+    var rows = filtered();
+    $('invoice-count').textContent = rows.length + ' of ' + state.invoices.length + ' invoice(s) shown.' +
+      (state.demo ? ' Demo data is fictional.' : '');
+    if (!rows.length) {
+      $('invoice-rows').innerHTML = '<tr><td colspan="9" class="empty">' +
+        (state.invoices.length ? 'No invoices match your search/filters.' : 'No invoices yet. Add one with the form below or import a CSV.') + '</td></tr>';
+      return;
+    }
+    $('invoice-rows').innerHTML = rows.map(function (inv) {
+      var st = C.derivedStatus(inv, TODAY), bucket = C.agingBucket(inv, TODAY);
+      var overdueDays = C.daysBetween(inv.due, TODAY);
+      return '<tr' + (inv.id === selectedId ? ' class="selected"' : '') + '>' +
+        '<td><strong>' + esc(inv.number) + '</strong>' + (inv.notes ? '<div class="sub">' + esc(inv.notes) + '</div>' : '') + '</td>' +
+        '<td>' + esc(inv.client) + (inv.email ? '<div class="sub">' + esc(inv.email) + '</div>' : '') + '</td>' +
+        '<td>' + esc(inv.issued) + '</td><td>' + esc(inv.due) +
+          (bucket && bucket !== 'current' ? '<div class="sub">' + overdueDays + 'd overdue · ' + bucket + '</div>' : '') + '</td>' +
+        '<td><span class="pill ' + st + '">' + STATUS_LABEL[st] + '</span></td>' +
+        '<td class="num">' + C.formatMoney(inv.amountCents) + '</td>' +
+        '<td class="num"><strong>' + C.formatMoney(C.balanceCents(inv)) + '</strong></td>' +
+        '<td>' + (inv.promise && inv.promise.date ? esc(inv.promise.date) : '<span class="sub">—</span>') + '</td>' +
+        '<td><div class="row"><button class="btn small secondary" data-act="view" data-id="' + inv.id + '">View</button>' +
+        '<button class="btn small ghost" data-act="edit" data-id="' + inv.id + '">Edit</button>' +
+        '<button class="btn small ghost" data-act="delete" data-id="' + inv.id + '">Delete</button></div></td></tr>';
+    }).join('');
+  }
+
+  function renderDetail() {
+    var inv = byId(selectedId), el = $('detail');
+    if (!inv) { el.innerHTML = '<p class="empty">Select “View” on an invoice to record payments and promises to pay.</p>'; return; }
+    var st = C.derivedStatus(inv, TODAY);
+    var pays = (inv.payments || []).slice().sort(function (a,b){ return a.date < b.date ? -1 : 1; });
+    el.innerHTML =
+      '<p><strong>' + esc(inv.number) + ' — ' + esc(inv.client) + '</strong> <span class="pill ' + st + '">' + STATUS_LABEL[st] + '</span></p>' +
+      '<p class="sub">Issued ' + esc(inv.issued) + ' · Due ' + esc(inv.due) + ' · Amount ' + C.formatMoney(inv.amountCents) +
+      ' · Paid ' + C.formatMoney(C.paymentsTotalCents(inv)) + ' · <strong>Balance ' + C.formatMoney(C.balanceCents(inv)) + '</strong></p>' +
+      '<h3>Payments recorded</h3>' +
+      (pays.length ? '<ul>' + pays.map(function (p) {
+          return '<li>' + esc(p.date) + ' — ' + C.formatMoney(p.amountCents) + ' (' + esc(p.method || '—') + ')' +
+            (p.note ? ' · ' + esc(p.note) : '') +
+            ' <button class="btn small ghost" data-delpay="' + p.id + '">Remove</button></li>'; }).join('') + '</ul>'
+        : '<p class="sub">No payments recorded yet.</p>') +
+      '<form id="pay-form"><div class="formgrid">' +
+      '<div class="field"><label for="pay-amount">Payment amount (USD)</label><input id="pay-amount" inputmode="decimal" placeholder="100.00"></div>' +
+      '<div class="field"><label for="pay-date">Date</label><input id="pay-date" type="date" value="' + TODAY + '"></div>' +
+      '<div class="field"><label for="pay-method">Method (record only)</label><select id="pay-method"><option>Check</option><option>ACH (recorded manually)</option><option>Card (recorded manually)</option><option>Cash</option><option>Other</option></select></div>' +
+      '<div class="field"><label for="pay-note">Note</label><input id="pay-note"></div></div>' +
+      '<div id="pay-error" class="error" hidden></div>' +
+      '<button class="btn" type="submit" style="margin-top:.6rem">Record payment</button>' +
+      ' <span class="sub">Recording only — InvoiceChase does not process payments.</span></form>' +
+      '<h3 style="margin-top:1.2rem">Promise to pay</h3>' +
+      (inv.promise && inv.promise.date
+        ? '<p>Promised by <strong>' + esc(inv.promise.date) + '</strong>' + (inv.promise.note ? ' — ' + esc(inv.promise.note) : '') +
+          (C.daysBetween(TODAY, inv.promise.date) < 0 && C.balanceCents(inv) > 0 ? ' <span class="pill overdue">Promise date passed</span>' : '') + '</p>'
+        : '<p class="sub">No promise recorded. A future promise date holds follow-ups in the queue.</p>') +
+      '<form id="promise-form"><div class="formgrid">' +
+      '<div class="field"><label for="promise-date">Promise date</label><input id="promise-date" type="date" value="' + esc(inv.promise ? inv.promise.date : '') + '"></div>' +
+      '<div class="field"><label for="promise-note">Note</label><input id="promise-note" value="' + esc(inv.promise ? inv.promise.note : '') + '"></div></div>' +
+      '<div id="promise-error" class="error" hidden></div>' +
+      '<div class="row" style="margin-top:.6rem"><button class="btn secondary" type="submit">Save promise</button>' +
+      (inv.promise ? '<button class="btn ghost" type="button" id="btn-clear-promise">Clear promise</button>' : '') + '</div></form>';
+
+    $('pay-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var v = C.validatePayment(inv, $('pay-amount').value, $('pay-date').value);
+      if (v.error) { var er = $('pay-error'); er.textContent = v.error; er.hidden = false; return; }
+      inv.payments = inv.payments || [];
+      inv.payments.push({ id: uid(), amountCents: v.amountCents, date: $('pay-date').value,
+        method: $('pay-method').value, note: $('pay-note').value.trim() });
+      save(); renderAll();
+      toast('Payment of ' + C.formatMoney(v.amountCents) + ' recorded for ' + inv.number +
+        (C.balanceCents(inv) <= 0 ? ' — invoice is now paid in full.' : ' — balance ' + C.formatMoney(C.balanceCents(inv)) + '.'));
+    });
+    el.querySelectorAll('[data-delpay]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        inv.payments = inv.payments.filter(function (p) { return p.id !== btn.getAttribute('data-delpay'); });
+        save(); renderAll(); toast('Payment record removed from ' + inv.number + '.');
+      });
+    });
+    $('promise-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var date = $('promise-date').value;
+      if (C.parseDate(date) === null) { var er = $('promise-error'); er.textContent = 'Choose a valid promise date.'; er.hidden = false; return; }
+      inv.promise = { date: date, note: $('promise-note').value.trim() };
+      save(); renderAll(); toast('Promise to pay saved for ' + inv.number + ' (' + date + ').');
+    });
+    var clearBtn = $('btn-clear-promise');
+    if (clearBtn) clearBtn.addEventListener('click', function () {
+      inv.promise = null; save(); renderAll(); toast('Promise cleared for ' + inv.number + '.');
+    });
+  }
+
+  function renderQueue() {
+    var result = C.dueFollowUps(state.invoices, state.steps, state.sentLog, TODAY);
+    var el = $('queue');
+    function itemHtml(item, held) {
+      var inv = byId(item.invoiceId);
+      return '<div class="queue-item"><div class="row"><strong>' + esc(item.stepName) + '</strong>' +
+        '<span class="pill current">' + esc(item.tone) + '</span>' +
+        '<span>' + esc(inv ? inv.number + ' · ' + inv.client : '') + '</span><span class="spacer"></span>' +
+        '<span class="sub">Trigger ' + esc(item.triggerDate) + ' (due ' + (item.offsetDays >= 0 ? '+' : '') + item.offsetDays + 'd)</span></div>' +
+        (held ? '<p class="sub">Held until promise date ' + esc(item.heldUntil) + '.</p>' : '') +
+        '<details><summary>Preview message</summary><p><strong>Subject:</strong> ' + esc(item.subject) + '</p>' +
+        '<pre>' + esc(item.body) + '</pre></details>' +
+        '<div class="row" style="margin-top:.5rem">' +
+        '<button class="btn small" data-q="simulate" data-inv="' + item.invoiceId + '" data-step="' + item.stepId + '"' + (held ? ' disabled title="Held by promise to pay"' : '') + '>Simulate send (no email sent)</button>' +
+        '<button class="btn small secondary" data-q="copy" data-inv="' + item.invoiceId + '" data-step="' + item.stepId + '">Copy message</button>' +
+        '<button class="btn small secondary" data-q="eml" data-inv="' + item.invoiceId + '" data-step="' + item.stepId + '">Download .eml draft</button>' +
+        '</div></div>';
+    }
+    el.innerHTML =
+      (result.queue.length ? result.queue.map(function (i) { return itemHtml(i, false); }).join('')
+        : '<p class="empty">Nothing due to send right now. New follow-ups appear here when a sequence trigger date arrives.</p>') +
+      (result.held.length ? '<h3>Held by promise to pay</h3>' + result.held.map(function (i) { return itemHtml(i, true); }).join('') : '');
+    el.querySelectorAll('[data-q]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var inv = byId(btn.getAttribute('data-inv'));
+        var step = state.steps.find(function (s) { return s.id === btn.getAttribute('data-step'); });
+        if (!inv || !step) return;
+        var subject = C.renderTemplate(step.subject, inv, TODAY);
+        var body = C.renderTemplate(step.body, inv, TODAY);
+        var act = btn.getAttribute('data-q');
+        if (act === 'copy') copyText('Subject: ' + subject + '\n\n' + body, 'Message for ' + inv.number);
+        else if (act === 'eml') {
+          download(inv.number + '-' + step.id + '.eml', C.emlDraft(inv.email, subject, body), 'message/rfc822');
+          toast('.eml draft downloaded for ' + inv.number + ' — open it in your mail app to actually send.');
+        } else if (act === 'simulate') {
+          state.sentLog.unshift({ id: uid(), invoiceId: inv.id, stepId: step.id, stepName: step.name,
+            invoiceNumber: inv.number, client: inv.client, subject: subject, simulatedAt: TODAY, simulated: true });
+          save(); renderAll();
+          toast('SIMULATED send logged for ' + inv.number + ' (' + step.name + '). No email or SMS was sent.');
+        }
+      });
+    });
+    $('sent-log').innerHTML = state.sentLog.length
+      ? state.sentLog.map(function (e) {
+          return '<div class="log-item"><span class="pill sim">SIMULATED</span> ' + esc(e.simulatedAt) + ' — ' +
+            esc(e.stepName) + ' for ' + esc(e.invoiceNumber) + ' (' + esc(e.client) + ')<div class="sub">' + esc(e.subject) + '</div></div>';
+        }).join('')
+      : '<p class="empty">No simulated sends yet.</p>';
+  }
+
+  function renderSteps() {
+    $('steps').innerHTML = state.steps.map(function (step, i) {
+      return '<div class="step" data-step-index="' + i + '"><div class="formgrid">' +
+        '<div class="field"><label>Step name<input data-k="name" value="' + esc(step.name) + '"></label></div>' +
+        '<div class="field"><label>Tone<select data-k="tone">' +
+          ['friendly','firm','final'].map(function (t) { return '<option' + (step.tone === t ? ' selected' : '') + '>' + t + '</option>'; }).join('') +
+        '</select></label></div>' +
+        '<div class="field"><label>Offset days vs due date<input data-k="offsetDays" type="number" step="1" min="-60" max="365" value="' + step.offsetDays + '"></label></div>' +
+        '<div class="field"><label>Subject<input data-k="subject" value="' + esc(step.subject) + '"></label></div></div>' +
+        '<div class="field" style="margin-top:.6rem"><label>Body<textarea data-k="body">' + esc(step.body) + '</textarea></label></div>' +
+        '<button class="btn small danger" type="button" data-del-step="' + i + '" style="margin-top:.5rem">Delete step</button></div>';
+    }).join('') || '<p class="empty">No steps. Add one below.</p>';
+    $('steps').querySelectorAll('[data-del-step]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        collectSteps();
+        state.steps.splice(Number(btn.getAttribute('data-del-step')), 1);
+        save(); renderAll(); renderSteps(); toast('Sequence step deleted.');
+      });
+    });
+  }
+  function collectSteps() {
+    var out = [];
+    $('steps').querySelectorAll('.step').forEach(function (el, i) {
+      var get = function (k) { return el.querySelector('[data-k="' + k + '"]').value; };
+      out.push({ id: (state.steps[i] && state.steps[i].id) || uid(), name: get('name').trim(),
+        tone: get('tone'), offsetDays: parseInt(get('offsetDays'), 10), subject: get('subject'), body: get('body') });
+    });
+    return out;
+  }
+
+  function renderAll() { renderDashboard(); renderInvoices(); renderDetail(); renderQueue(); } /* steps rendered separately so unsaved edits survive other actions */
+
+  /* Invoice form */
+  function resetForm() {
+    $('invoice-form').reset(); $('f-id').value = '';
+    $('f-issued').value = TODAY; $('f-due').value = C.addDays(TODAY, 30);
+    $('form-heading').textContent = 'Add invoice'; $('btn-cancel-edit').hidden = true;
+    $('form-error').hidden = true;
+  }
+  $('invoice-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var editingId = $('f-id').value || null;
+    var input = { number: $('f-number').value.trim(), client: $('f-client').value.trim(),
+      email: $('f-email').value.trim(), amount: $('f-amount').value, issued: $('f-issued').value,
+      due: $('f-due').value, notes: $('f-notes').value.trim() };
+    var v = C.validateInvoiceInput(input, state.invoices, editingId);
+    if (v.errors.length) {
+      var er = $('form-error'); er.innerHTML = v.errors.map(esc).join('<br>'); er.hidden = false; return;
+    }
+    if (editingId) {
+      var inv = byId(editingId);
+      if (v.amountCents < C.paymentsTotalCents(inv)) {
+        var er2 = $('form-error'); er2.textContent = 'Amount cannot be less than payments already recorded (' + C.formatMoney(C.paymentsTotalCents(inv)) + ').'; er2.hidden = false; return;
+      }
+      Object.assign(inv, { number: input.number, client: input.client, email: input.email,
+        amountCents: v.amountCents, issued: input.issued, due: input.due, notes: input.notes, status: $('f-status').value });
+      toast('Invoice ' + inv.number + ' updated.');
+    } else {
+      var created = { id: uid(), number: input.number, client: input.client, email: input.email,
+        amountCents: v.amountCents, issued: input.issued, due: input.due, notes: input.notes,
+        status: $('f-status').value, payments: [], promise: null };
+      state.invoices.push(created); selectedId = created.id;
+      toast('Invoice ' + created.number + ' added.');
+    }
+    save(); resetForm(); renderAll();
+  });
+  $('btn-cancel-edit').addEventListener('click', resetForm);
+  $('btn-new').addEventListener('click', function () {
+    resetForm();
+    var nums = state.invoices.map(function (i) { var m = /(\d+)$/.exec(i.number); return m ? Number(m[1]) : 0; });
+    $('f-number').value = 'INV-' + (Math.max.apply(null, nums.concat([1000])) + 1);
+    $('f-client').focus();
+    $('form-heading').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  $('invoice-rows').addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-act]'); if (!btn) return;
+    var inv = byId(btn.getAttribute('data-id')); if (!inv) return;
+    var act = btn.getAttribute('data-act');
+    if (act === 'view') { selectedId = inv.id; renderInvoices(); renderDetail();
+      $('detail-heading').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    else if (act === 'edit') {
+      $('f-id').value = inv.id; $('f-number').value = inv.number; $('f-client').value = inv.client;
+      $('f-email').value = inv.email || ''; $('f-amount').value = (inv.amountCents / 100).toFixed(2);
+      $('f-issued').value = inv.issued; $('f-due').value = inv.due; $('f-status').value = inv.status || 'open';
+      $('f-notes').value = inv.notes || ''; $('form-heading').textContent = 'Edit invoice ' + inv.number;
+      $('btn-cancel-edit').hidden = false;
+      $('form-heading').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } else if (act === 'delete') {
+      if (!window.confirm('Delete invoice ' + inv.number + ' (' + inv.client + ')? This removes its payment and promise records too.')) return;
+      state.invoices = state.invoices.filter(function (i) { return i.id !== inv.id; });
+      if (selectedId === inv.id) selectedId = null;
+      save(); renderAll(); toast('Invoice ' + inv.number + ' deleted.');
+    }
+  });
+  ['search','filter-status','filter-bucket'].forEach(function (id) {
+    $(id).addEventListener('input', renderInvoices);
+    $(id).addEventListener('change', renderInvoices);
+  });
+
+  /* Sequence */
+  $('btn-add-step').addEventListener('click', function () {
+    state.steps = collectSteps();
+    state.steps.push({ id: uid(), name: 'New step', tone: 'firm', offsetDays: 14,
+      subject: 'Reminder: invoice {{invoice_number}} ({{amount_due}})',
+      body: 'Hi {{client}},\n\nA reminder that invoice {{invoice_number}} for {{amount_due}} was due {{due_date}}.\n\nThank you,\n[Your business]' });
+    save(); renderAll(); renderSteps(); toast('Step added — edit it, then Save sequence.');
+  });
+  $('btn-save-steps').addEventListener('click', function () {
+    var steps = collectSteps();
+    var bad = steps.find(function (s) { return !s.name || !Number.isInteger(s.offsetDays) || s.offsetDays < -60 || s.offsetDays > 365 || !s.subject.trim() || !s.body.trim(); });
+    if (bad) { $('steps-msg').innerHTML = '<div class="error">Every step needs a name, subject, body, and an offset between -60 and 365 days. Nothing was saved.</div>'; return; }
+    state.steps = steps; save(); renderAll(); renderSteps();
+    $('steps-msg').innerHTML = '<p class="sub">Sequence saved (' + steps.length + ' step(s)). The send queue above has been regenerated.</p>';
+    toast('Follow-up sequence saved.');
+  });
+  $('btn-reset-steps').addEventListener('click', function () {
+    if (!window.confirm('Restore the default friendly → firm → final sequence? Your edits will be replaced.')) return;
+    state.steps = JSON.parse(JSON.stringify(C.DEFAULT_STEPS));
+    save(); renderAll(); renderSteps(); toast('Default sequence restored.');
+  });
+
+  /* Import / export */
+  $('btn-export-csv').addEventListener('click', function () {
+    download('invoicechase-invoices.csv', C.invoicesToCSV(state.invoices), 'text/csv;charset=utf-8');
+    toast('Exported ' + state.invoices.length + ' invoice(s) to CSV.');
+  });
+  $('btn-export-json').addEventListener('click', function () {
+    download('invoicechase-backup.json', JSON.stringify(state, null, 2), 'application/json');
+    toast('Full backup exported (invoices, payments, promises, sequence, simulated sent log).');
+  });
+  function readFile(input, handler) {
+    var file = input.files && input.files[0]; if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () { handler(String(reader.result || '')); input.value = ''; };
+    reader.onerror = function () { $('data-msg').innerHTML = '<div class="error">Could not read that file.</div>'; input.value = ''; };
+    reader.readAsText(file);
+  }
+  $('import-csv').addEventListener('change', function () {
+    readFile($('import-csv'), function (text) {
+      var result = C.csvToInvoices(text, state.invoices);
+      result.invoices.forEach(function (inv) { inv.id = uid(); state.invoices.push(inv); });
+      if (result.invoices.length) state.demo = false;
+      save(); renderAll();
+      $('data-msg').innerHTML = '<p class="sub">CSV import: added ' + result.invoices.length + ' invoice(s)' +
+        (result.errors.length ? '; skipped ' + result.errors.length + ' row(s):<br>' + result.errors.map(esc).join('<br>') : '.') + '</p>';
+      toast('CSV import finished: ' + result.invoices.length + ' added, ' + result.errors.length + ' skipped.');
+    });
+  });
+  $('import-json').addEventListener('change', function () {
+    readFile($('import-json'), function (text) {
+      var parsed;
+      try { parsed = JSON.parse(text); } catch (e) {
+        $('data-msg').innerHTML = '<div class="error">That file is not valid JSON. Nothing was changed.</div>'; return;
+      }
+      if (!parsed || !Array.isArray(parsed.invoices) || !Array.isArray(parsed.steps)) {
+        $('data-msg').innerHTML = '<div class="error">That JSON is not an InvoiceChase backup (needs invoices and steps arrays). Nothing was changed.</div>'; return;
+      }
+      if (!window.confirm('Replace current data with this backup (' + parsed.invoices.length + ' invoice(s))?')) return;
+      state = parsed; if (!Array.isArray(state.sentLog)) state.sentLog = [];
+      selectedId = null; save(); renderAll(); renderSteps(); toast('Backup imported.');
+    });
+  });
+  $('btn-reseed').addEventListener('click', function () {
+    if (!window.confirm('Reset to the fictional demo data? Current invoices, payments, and log will be replaced.')) return;
+    state = seed(); selectedId = null; save(); resetForm(); renderAll(); renderSteps(); toast('Demo data restored.');
+  });
+  $('btn-clear').addEventListener('click', function () {
+    if (!window.confirm('Clear ALL InvoiceChase data in this browser? Export a backup first if you need it.')) return;
+    state = { version: 1, demo: false, invoices: [], steps: JSON.parse(JSON.stringify(C.DEFAULT_STEPS)), sentLog: [] };
+    selectedId = null; save(); resetForm(); renderAll(); renderSteps(); toast('All data cleared.');
+  });
+
+  resetForm(); save(); renderAll(); renderSteps();
+})();
+</script>
+</body>
+</html>
